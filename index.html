@@ -341,42 +341,51 @@ main{flex:1;position:relative;overflow:auto;overflow-x:hidden}
 
 <!-- ================= 記憶翻翻樂 ================= -->
 <style>
-.mlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.32fr);gap:16px;align-items:start}
-.mgrid{display:grid;gap:clamp(6px,.9vw,14px)}
-.mc{perspective:900px;aspect-ratio:1.45;cursor:pointer}
+#v-memory.act{display:flex;flex-direction:column;padding-bottom:10px}
+.mtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mtop .h2{margin:0}
+.mtop .whoturn{font-size:clamp(26px,2.2vw,38px);padding:2px 14px}
+.mpairs{font-size:clamp(22px,1.8vw,30px);background:#fff;border:2px solid var(--line);border-radius:18px;padding:2px 14px}
+.mbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.mbar .note{flex:1;min-width:240px;font-size:clamp(20px,1.5vw,26px)}
+.pl{display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:2px 12px;background:#fff;border:3px solid var(--line);font-size:22px}
+.pl img{height:38px}.pl.cur{border-color:var(--rose);background:#fdeceb}
+.pl .sc{font-size:30px;margin-left:4px}
+.mboard{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.mgrid{display:grid;gap:12px}
+.mc{perspective:900px;cursor:pointer}
 .mc .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
 .mc.up .in,.mc.done .in{transform:rotateY(180deg)}
 .mc .fa,.mc .fb{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
 .mc .fa{background:repeating-linear-gradient(45deg,#f0f7ec 0 12px,#e5f0dc 12px 24px);border:3px solid #cfe3c0}
 .mc .fa img{height:62%}
-.mc .fb{transform:rotateY(180deg);background:#fff;border:3px solid var(--line);font-size:clamp(30px,3vw,56px)}
+.mc .fb{transform:rotateY(180deg);background:#fff;border:3px solid var(--line);font-size:var(--mf,48px)}
 .mc.done .fb{background:#eef6e4;border-color:var(--ok);color:var(--ok)}
-.players{padding:14px;display:grid;gap:10px}
-.pl{display:flex;align-items:center;gap:8px;border-radius:18px;padding:4px 12px;background:#faf6ef;border:3px solid transparent;font-size:24px}
-.pl img{height:44px}.pl.cur{border-color:var(--rose);background:#fdeceb}
-.pl .sc{margin-left:auto;font-size:34px}
-@media(max-width:900px){.mlay{grid-template-columns:1fr}}
 </style>
 <section class="view" id="v-msetup">
   <h2 class="h2"><img data-sp="squirrel" style="height:64px" alt="">記憶翻翻樂</h2>
   <p class="sub">兩個不一樣的算式，答案一樣就配對成功！</p>
   <div class="card gsetup">
+    <div class="setrow"><span class="lbl">乘法範圍</span><span class="row" id="msUnits"></span></div>
+    <p class="note" id="msNote"></p>
     <div class="setrow"><span class="lbl">卡片數量</span><button class="chip on" data-ms="16">4 × 4（16 張）</button><button class="chip" data-ms="24">4 × 6（24 張）</button></div>
     <div class="setrow"><span class="lbl">遊戲模式</span><button class="chip on" data-mp="1">單人</button><button class="chip" data-mp="2">2 人輪流</button><button class="chip" data-mp="3">3 人輪流</button><button class="chip" data-mp="4">4 人輪流</button><button class="chip" data-mp="5">5 人輪流</button><button class="chip" data-mp="6">6 人輪流</button></div>
+    <div class="setrow" id="mnRow"><span class="lbl">翻對之後</span><button class="chip on" data-mn="again">同一位再翻一次</button><button class="chip" data-mn="next">照順序換下一位</button></div>
+    <p class="note" id="mnNote"></p>
     <div><button class="btn big" id="msGo">開始翻牌！</button></div>
   </div>
 </section>
 <section class="view" id="v-memory">
-  <div class="mlay">
-    <div class="mgrid" id="mGrid"></div>
-    <div class="card players">
-      <span style="font-size:26px">配對成功：<span class="num" id="mPairs">0</span> 組</span>
-      <div id="mPlayers" style="display:grid;gap:8px"></div>
-      <p class="note" id="mTip"></p>
-      <button class="btn yel" id="mAgain">重新開始</button>
-      <button class="btn soft" onclick="go('msetup')">設定</button>
-    </div>
+  <div class="mtop">
+    <h2 class="h2"><img data-sp="squirrel" style="height:56px" alt="">記憶翻翻樂</h2>
+    <div class="whoturn" id="mTurn"></div>
+    <span class="mpairs">配對成功：<span class="num" id="mPairs">0</span> 組</span>
+    <span style="flex:1"></span>
+    <button class="btn yel" id="mAgain">重新開始</button>
+    <button class="btn soft" onclick="go('msetup')">設定</button>
   </div>
+  <div class="mbar"><div class="row" id="mPlayers" style="gap:8px"></div><p class="note" id="mTip"></p></div>
+  <div class="mboard" id="mBoard"><div class="mgrid" id="mGrid"></div></div>
 </section>
 
 <!-- ================= 乘法挑戰賽 ================= -->
@@ -718,7 +727,7 @@ function go(v){
   $('#zoomV').classList.remove('show');
   if(v==='csetup' && cur!=='stats' && cur!=='cresult' && cur!=='challenge') CS.only=null;
   $$('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+v)); cur=v; $('#main').scrollTop=0;
-  ({home:renderHome,review:renderReview,table:()=>renderTable(),stats:renderStats,bsetup:renderBSetup,csetup:renderCSetup}[v]||(()=>{}))();
+  ({home:renderHome,review:renderReview,table:()=>renderTable(),stats:renderStats,bsetup:renderBSetup,csetup:renderCSetup,msetup:renderMSetup}[v]||(()=>{}))();
 }
 window.go=go;
 function askLeave(to){ confirmBox('要結束嗎？','現在離開，這一回合的分數不會保留喔。',()=>go(to)); }
@@ -732,6 +741,7 @@ function syncTools(){
   $('#bZy').classList.toggle('on',SET.zy); $('#bZy').textContent='注音：'+(SET.zy?'開':'關');
   $('#bSnd').classList.toggle('on',SET.snd); $('#bSnd').textContent='音效：'+(SET.snd?'開':'關');
   SET.z=Math.max(0,Math.min(ZL.length-1,SET.z)); $('#zoomer').style.setProperty('--z',ZL[SET.z]);
+  requestAnimationFrame(()=>layoutMemory&&layoutMemory());
   $('#fLvl').textContent='字級 '+(SET.z+1); $('#fMinus').disabled=SET.z===0; $('#fPlus').disabled=SET.z===ZL.length-1;
 }
 $('#bZy').onclick=()=>{ SET.zy=!SET.zy; save(); syncTools(); };
@@ -964,30 +974,63 @@ $('#bAns').onclick=()=>{ if(!B.cur) return toast('先抽一題吧！'); B.show=t
 $('#bNew').onclick=()=>confirmBox('開始下一回合？','會重新做每一組的賓果卡。',()=>{ newBingo(); toast('新的賓果卡做好了！'); });
 
 /* ---------- 記憶翻翻樂 ---------- */
-const MS={size:16,p:1};
-radio('[data-ms]','ms',MS,'size'); radio('[data-mp]','mp',MS,'p');
+const MS={size:16,p:1,units:new Set(UNITS),next:'again'};
+const MN_NOTE={again:'翻對的人可以繼續翻，翻錯才換下一位。',next:'不管翻對或翻錯，都照順序換下一位，每個小朋友都會輪到。'};
+function mnSync(){ $('#mnRow').style.display=MS.p>1?'':'none'; $('#mnNote').style.display=MS.p>1?'':'none'; $('#mnNote').textContent=MN_NOTE[MS.next]; }
+radio('[data-ms]','ms',MS,'size'); radio('[data-mp]','mp',MS,'p',Number,mnSync); radio('[data-mn]','mn',MS,'next',String,mnSync);
 let M=null;
-function memoryPairs(n){
-  const map={}; for(let x=1;x<=9;x++) for(let y=x;y<=9;y++){ const p=x*y; if(p<2) continue; (map[p]=map[p]||[]).push([x,y]); }
-  const orient=([x,y])=>x===1||Math.random()<.5?[y,x]:[x,y];
-  const used=new Set(), pairs=[];
-  for(const p of shuffle(Object.keys(map).filter(p=>map[p].length>=2))){ if(pairs.length>=n) break; const two=shuffle(map[p]).slice(0,2); pairs.push([+p,orient(two[0]),orient(two[1])]); used.add(+p); }
-  for(const p of shuffle(Object.keys(map).filter(p=>!used.has(+p)&&map[p].some(([x,y])=>x!==y&&x>1)))){ if(pairs.length>=n) break; const [x,y]=map[p].find(([x,y])=>x!==y&&x>1); pairs.push([+p,[x,y],[y,x]]); }
+/* 依選的單元產生配對：每組＝所選單元的一個算式＋另一個答案相同的算式 */
+function memoryPairs(n,units){
+  const byP={};
+  shuffle(units.flatMap(a=>[1,2,3,4,5,6,7,8,9].map(b=>[a,b]))).forEach(([a,b])=>{ const p=a*b; if(!byP[p]) byP[p]=[a,b]; });
+  const pairs=[];
+  for(const p of shuffle(Object.keys(byP).map(Number))){
+    const [a,b]=byP[p]; const alts=[];
+    for(let x=1;x<=9;x++) for(let y=1;y<=9;y++) if(x*y===p && !(x===a&&y===b)) alts.push([x,y]);
+    if(!alts.length) continue;
+    const rank=([x,y])=>(x===b&&y===a)?2:(x===1||y===1)?1:0;
+    const best=Math.min(...alts.map(rank));
+    pairs.push([p,[a,b],pick(alts.filter(f=>rank(f)===best))]);
+    if(pairs.length>=n) break;
+  }
   return pairs;
 }
-$('#msGo').onclick=()=>{ newMemory(); go('memory'); };
+function mCount(){ return memoryPairs(99,[...MS.units]).length; }
+function renderMSetup(){
+  unitChips($('#msUnits'),MS.units);
+  $('#msUnits').querySelectorAll('.chip').forEach(c=>{ const f=c.onclick; c.onclick=()=>{ f(); mNote(); }; });
+  mNote(); mnSync();
+}
+function mNote(){ const k=mCount();
+  $('#msNote').textContent=`選了 ${[...MS.units].sort((x,y)=>x-y).join('、')} 的乘法，最多可以做 ${k} 組（${k*2} 張）卡片。`+(k<12?'要玩 4 × 6（24 張），請多選一個單元。':''); }
+$('#msGo').onclick=()=>{ if(mCount()<MS.size/2){ toast(`這些單元只能做 ${mCount()*2} 張卡片，請多選一個單元或改用 4 × 4`); return; } go('memory'); newMemory(); };
 $('#mAgain').onclick=()=>newMemory();
 function newMemory(){
-  const cards=[]; memoryPairs(MS.size/2).forEach(([p,f1,f2])=>{ cards.push({p,f:f1}); cards.push({p,f:f2}); });
+  const cards=[]; memoryPairs(MS.size/2,[...MS.units]).forEach(([p,f1,f2])=>{ cards.push({p,f:f1}); cards.push({p,f:f2}); });
   M={cards:shuffle(cards).map(c=>({...c,up:false,done:false})),open:[],lock:false,pairs:0,turn:0,players:Array.from({length:MS.p},(_,i)=>({name:MS.p===1?'我':`第 ${i+1} 位`,sp:PA[(i*2+1)%PA.length],s:0}))};
-  const g=$('#mGrid'); g.style.gridTemplateColumns=`repeat(${MS.size===16?4:6},minmax(0,1fr))`;
-  g.style.maxWidth=MS.size===16?'min(100%,calc((100dvh - 140px) * 1.45))':'none';
+  const g=$('#mGrid');
   g.innerHTML=M.cards.map((c,i)=>`<div class="mc" data-i="${i}" role="button"><div class="in"><div class="fa">${img(PA[i%PA.length])}</div><div class="fb num">${c.f[0]} ${X} ${c.f[1]}</div></div></div>`).join('');
   g.querySelectorAll('.mc').forEach(el=>el.onclick=()=>flip(+el.dataset.i));
   drawPlayers(); $('#mTip').textContent='翻開兩張卡片，答案一樣就配對成功！';
+  requestAnimationFrame(layoutMemory);
 }
+/* 記憶翻翻樂：整頁剛好塞進一個螢幕，卡片撐滿下方的大區塊 */
+function layoutMemory(){
+  if(cur!=='memory'||!M) return;
+  const z=ZL[SET.z]||1, main=$('#main'), v=$('#v-memory');
+  v.style.height=(main.clientHeight/z)+'px';
+  const bd=$('#mBoard'), W=bd.clientWidth, H=bd.clientHeight, cols=MS.size===16?4:6, rows=4, gap=12;
+  let cw=(W-(cols-1)*gap)/cols, ch=(H-(rows-1)*gap)/rows;
+  if(cw>ch*2) cw=ch*2; if(cw<ch*1.1) ch=cw/1.1;
+  cw=Math.max(60,Math.floor(cw)); ch=Math.max(50,Math.floor(ch));
+  const g=$('#mGrid'); g.style.gridTemplateColumns=`repeat(${cols},${cw}px)`; g.style.gridAutoRows=ch+'px';
+  g.style.setProperty('--mf',Math.round(Math.min(ch*.5,cw*.22))+'px');
+}
+addEventListener('resize',()=>layoutMemory());
 function drawPlayers(){
+  const cp=M.players[M.turn]; $('#mTurn').style.display=M.players.length>1?'':'none'; $('#mTurn').innerHTML=`${img(cp.sp)}<span>輪到 ${cp.name} 翻牌</span>`;
   $('#mPairs').textContent=M.pairs;
+  $('#mPlayers').style.display=M.players.length>1?'':'none';
   $('#mPlayers').innerHTML=M.players.map((p,i)=>`<div class="pl${i===M.turn&&M.players.length>1?' cur':''}">${img(p.sp)}${p.name}<span class="sc num">${p.s}</span></div>`).join('');
 }
 function flip(i){
@@ -998,8 +1041,10 @@ function flip(i){
   if(x.p===y.p){
     x.done=y.done=true; M.open.forEach(j=>$(`.mc[data-i="${j}"]`).classList.add('done')); M.open=[]; M.pairs++; M.players[M.turn].s++;
     sfx.ok(); burst($(`.mc[data-i="${i}"]`),8);
-    $('#mTip').textContent=`配對成功！${x.f[0]}${X}${x.f[1]} 和 ${y.f[0]}${X}${y.f[1]} 都等於 ${x.p}`+(M.players.length>1?'，可以再翻一次！':'');
+    const multi=M.players.length>1, done=M.pairs===M.cards.length/2;
+    $('#mTip').textContent=`配對成功！${x.f[0]}${X}${x.f[1]} 和 ${y.f[0]}${X}${y.f[1]} 都等於 ${x.p}`+(multi&&!done?(MS.next==='next'?'，換下一位！':'，可以再翻一次！'):'');
     drawPlayers();
+    if(multi&&!done&&MS.next==='next'){ M.lock=true; setTimeout(()=>{ M.lock=false; M.turn=(M.turn+1)%M.players.length; drawPlayers(); },900); }
     if(M.pairs===M.cards.length/2){ D.memory++; addStars(3); sfx.win(); setTimeout(()=>burst(null,24),200);
       const best=Math.max(...M.players.map(p=>p.s)), w=M.players.filter(p=>p.s===best);
       setTimeout(()=>infoBox('全部配對完成！',M.players.length>1?`${w.map(p=>p.name).join('、')} 配對最多（${best} 組）！全班得到 3 顆星星！`:'記憶力和乘法都好棒！得到 3 顆星星！'),600); }
